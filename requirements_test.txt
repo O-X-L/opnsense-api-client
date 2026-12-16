@@ -1,3 +1,6 @@
+httpx[http2]
+requests
+
 pytest
 pytest-cov
 pytest-mock
