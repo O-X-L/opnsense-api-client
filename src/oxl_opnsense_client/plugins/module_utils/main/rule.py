@@ -5,9 +5,12 @@ from plugins.module_utils.base.handler import \
 from plugins.module_utils.helper.validate import \
     validate_int_fields
 from plugins.module_utils.base.api import Session
+from plugins.module_utils.helper.main import \
+    is_unset
 from plugins.module_utils.helper.rule import \
     validate_values
 from plugins.module_utils.base.module import BaseModule
+from plugins.module_utils.defaults.rule import RULE_ICMPV6_TYPES
 
 
 class Rule(BaseModule):
@@ -30,7 +33,7 @@ class Rule(BaseModule):
         'allow_opts', 'state_type', 'state_policy', 'state_timeout',
         'max_states', 'max_src_nodes', 'max_src_states', 'max_src_conn', 'max_src_conn_rate',
         'max_src_conn_rates', 'overload', 'adaptive_start', 'adaptive_end', 'prio', 'set_prio', 'set_prio_low',
-        'tcp_flags', 'tcp_flags_clear', 'schedule', 'tos', 'icmp_type',
+        'tcp_flags', 'tcp_flags_clear', 'schedule', 'tos', 'icmp_type', 'icmpv6_type', 'categories',
         'divert_to', 'shaper1', 'shaper2',
     ]
     FIELDS_ALL = ['enabled']
@@ -73,13 +76,14 @@ class Rule(BaseModule):
             'divert_to', 'shaper1', 'shaper2',
         ],
         'list': ['interface', 'tcp_flags', 'tcp_flags_clear', 'icmp_type', 'icmpv6_type'],
+        'list_value': ['categories'],
         'int': ['sequence', 'state_timeout'],
     }
     FIELDS_OPTIONAL = ['icmp_type', 'icmpv6_type']
     EXIST_ATTR = 'rule'
     TIMEOUT = 60.0  # urltable etc reload
     INT_VALIDATIONS = {
-        'sequence': {'min': 1, 'max': 99999},
+        'sequence': {'min': 1, 'max': 999999},
         'state_timeout': {'min': 1},
     }
     API_CMD_REL = 'apply'
@@ -91,6 +95,7 @@ class Rule(BaseModule):
         BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail, multi=multi)
         self.rule = {}
         self.log_name = None
+        self.existing_categories = None
 
     def _build_log_name(self) -> str:
         if self.p['description'] not in [None, '']:
@@ -135,3 +140,51 @@ class Rule(BaseModule):
         else:
             self.m.warn(msg)
             raise ModuleSoftError
+
+    def _get_category_selection(self) -> dict:
+        if isinstance(self.existing_categories, dict):
+            return self.existing_categories
+
+        if isinstance(self.existing_entries, dict):
+            if self.exists and self.field_pk in self.rule and self.rule[self.field_pk] in self.existing_entries:
+                return self.existing_entries[self.rule[self.field_pk]].get('categories', {})
+
+            for entry in self.existing_entries.values():
+                if isinstance(entry, dict) and 'categories' in entry:
+                    return entry['categories']
+
+        return {}
+
+    def get_category_selection(self) -> dict:
+        return self._get_category_selection()
+
+    def build_request(self) -> dict:
+        raw_request = self._base_build_request()
+
+        if not is_unset(self.p['categories']):
+            selection = self._get_category_selection()
+            categories = self.p['categories'].copy()
+            self.find_multiple_links(
+                field='categories',
+                existing=selection,
+                existing_field_id='value',
+            )
+            raw_request['rule']['categories'] = self.RESP_JOIN_CHAR.join(self.p['categories'])
+            self.p['categories'] = categories
+
+        icmpv6_field = self.FIELDS_TRANSLATE['icmpv6_type']
+        if icmpv6_field in raw_request['rule']:
+            raw_request['rule'][icmpv6_field] = self.RESP_JOIN_CHAR.join(
+                RULE_ICMPV6_TYPES[icmp_type] for icmp_type in self.p['icmpv6_type'] or []
+            )
+
+        return raw_request
+
+    def simplify_existing(self, existing: dict) -> dict:
+        simple = self._base_simplify_existing(existing)
+
+        if 'icmpv6_type' in simple:
+            names = {number: name for name, number in RULE_ICMPV6_TYPES.items()}
+            simple['icmpv6_type'] = [names.get(str(number), str(number)) for number in simple['icmpv6_type']]
+
+        return simple

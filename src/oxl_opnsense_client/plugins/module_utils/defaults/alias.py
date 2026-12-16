@@ -7,12 +7,16 @@ ALIAS_MOD_ARGS = dict(
     description=dict(
         type='str', required=False, default='', aliases=['desc'],
     ),
+    categories=dict(
+        type='list', required=False, default=[], elements='str',
+        description='List of firewall alias categories by display name'
+    ),
     content=dict(
         type='list', required=False, default=[], aliases=['c', 'cont'], elements='str',
     ),
     type=dict(type='str', required=False, default='host', aliases=['t'], choices=[
         'host', 'network', 'port', 'url', 'urltable', 'geoip', 'networkgroup',
-        'mac', 'dynipv6host', 'internal', 'external', 'urljson',
+        'mac', 'dynipv6host', 'internal', 'external', 'urljson', 'asn',
     ]),
     updatefreq_days=dict(
         type='str', default='', required=False,
@@ -26,6 +30,15 @@ ALIAS_MOD_ARGS = dict(
         type='str', default='', aliases=['pe', 'jq'], required=False,
         description='Simplified expression to select a field inside a container, a dot is used as field separator. '
                     'Expressions using the jq language are also supported.',
+    ),
+    expire=dict(
+        type='int',
+        required=False,
+        default=None,
+        description="Expiration time in seconds for alias-type 'external'",
+    ),
+    statistics=dict(
+        type='bool', default=False, required=False,
     ),
     url_auth_type=dict(type='str', required=False, default='', aliases=['auth_type'], choices=[
         '', 'Basic', 'Bearer', 'Header',

@@ -214,6 +214,19 @@ class MultiModuleCallbacks(ABC):
         """
         return False
 
+    @staticmethod
+    def allow_duplicate(entry: dict, previous: dict) -> bool:
+        """
+        Callback to allow multiple entries that share the same 'match_fields' values.
+        Used by modules that intentionally manage several entries with the same match-key
+        (e.g. DNS round-robin records).
+
+        :param entry: The entry that is a duplicate of 'previous'
+        :param previous: The already seen entry with the same 'match_fields' values
+        :return: If the duplicate should be allowed
+        """
+        return False
+
 
 # pylint: disable=R0902,R0913,R0915,R0917
 class MultiModule:
@@ -281,19 +294,19 @@ class MultiModule:
         return self._has_multi_crud_entries
 
     def process(self) -> None:
+        if not (self._is_multi_crud() or self._is_multi_purge()):
+            self.m.fail_json('Got invalid Mass-Management arguments!')
+
         if self.cache_existing:
             self.cache = self.callbacks.get_existing(self.meta_entry)
             self._cache_original = self.cache.copy()
 
-        if self._is_multi_purge():
-            self._purge()
-
-        elif self._is_multi_crud():
+        if self._is_multi_crud():
             self._create_update()
             self._purge_unconfigured()
 
-        else:
-            self.m.fail_json('Got invalid Mass-Management arguments!')
+        if self._is_multi_purge():
+            self._purge()
 
         if self.r['changed'] and self.p['reload']:
             self.meta_entry.reload()
@@ -373,7 +386,25 @@ class MultiModule:
                 if self._validate_entry(entry):
                     valid_entries.append(entry)
 
+        self._check_duplicate_match_fields(valid_entries)
+
         return valid_entries
+
+    def _check_duplicate_match_fields(self, entries: list) -> None:
+        seen = {}
+        for entry in entries:
+            match_key = tuple(str(entry.get(f)) for f in self.match_fields)
+            if match_key in seen:
+                if not self.callbacks.allow_duplicate(entry, seen[match_key]):
+                    self.m.fail_json(
+                        f"Got duplicate entries for {self.k} matching on {self.match_fields}: "
+                        f"{dict(zip(self.match_fields, match_key))} - entries "
+                        f"'{self._entry_id(seen[match_key])}' and '{self._entry_id(entry)}'. "
+                        f"The values of 'match_fields' must be unique across all entries."
+                    )
+
+            else:
+                seen[match_key] = entry
 
     def _create_update(self):
         if not self._has_multi_crud_entries:
@@ -473,14 +504,14 @@ class MultiModule:
     def _matches_purge_filter_partial(self, entry_cnf: dict) -> bool:
         matches = []
         for k, v in self.mc['purge_filter'].items():
-            matches.append(str(entry_cnf[k]).find(str(v)) != -1)
+            matches.append(k in entry_cnf and str(entry_cnf[k]).find(str(v)) != -1)
 
         return all(matches)
 
     def _matches_purge_filter_full(self, entry_cnf: dict) -> bool:
         matches = []
         for k, v in self.mc['purge_filter'].items():
-            matches.append(str(entry_cnf[k]) == str(v))
+            matches.append(k in entry_cnf and str(entry_cnf[k]) == str(v))
 
         return all(matches)
 
@@ -509,6 +540,10 @@ class MultiModule:
             # user chose to purge_all, use a purge_filter or has provided multi_purge-entries that contain this entry
             purge_filter_all = self._has_multi_purge_filters and not self._has_multi_purge_entries
             if self.mc['purge_all'] or purge_filter_all or self._in_entries_to_purge(entry_cnf):
+                # purge_all must not delete entries that are part of the configured/desired state
+                if self.mc['purge_all'] and self._is_multi_crud() and self._in_entries_configured(entry_cnf):
+                    continue
+
                 # skip if purge_filters were provided, but do not match this entry
                 if self._has_multi_purge_filters and not self._matches_purge_filter(entry_cnf):
                     continue

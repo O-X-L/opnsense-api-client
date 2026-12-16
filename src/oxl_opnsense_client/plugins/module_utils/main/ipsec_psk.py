@@ -21,10 +21,11 @@ class PreSharedKey(BaseModule):
     API_MOD = 'ipsec'
     API_CONT = 'pre_shared_keys'
     API_CONT_REL = 'service'
-    FIELDS_CHANGE = ['identity_remote', 'psk', 'type']
+    FIELDS_CHANGE = ['description', 'identity_remote', 'psk', 'type']
     FIELDS_ALL = [FIELD_ID]
     FIELDS_ALL.extend(FIELDS_CHANGE)
     FIELDS_TRANSLATE = {
+        'description': 'description',
         'identity_local': 'ident',
         'identity_remote': 'remote_ident',
         'psk': 'Key',
@@ -47,6 +48,11 @@ class PreSharedKey(BaseModule):
                 self.m.fail_json('You need to supply a PSK!')
 
         self._base_check()
+
+        if self.exists and self.p['state'] == 'present' and is_unset(self.p['description']):
+            # keep the existing description if none was provided - else it would be reset to ''
+            self.p['description'] = self.psk.get('description', '')
+            self.r['diff']['after'] = self.build_diff(data=self.p)
 
     def update(self) -> None:
         self._base_update(enable_switch=False)

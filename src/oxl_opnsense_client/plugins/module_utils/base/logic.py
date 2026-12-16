@@ -42,6 +42,7 @@ class BaseLogic:
     ATTR_FIELD_PK = 'FIELD_PK'
     ATTR_CMDS = 'CMDS'
     ATTR_EXIST = 'EXIST_ATTR'
+    ATTR_SKIP_AUTO_ENTRIES = 'SKIP_AUTO_ENTRIES'
     PARAM_MATCH_FIELDS = 'match_fields'
     QUERY_MAX_ENTRIES = 1000
     VALUE_NO_LOG = 'VALUE_SPECIFIED_IN_NO_LOG_PARAMETER'
@@ -188,6 +189,9 @@ class BaseLogic:
 
                 # todo: perform async calls for parallel data fetching
                 detail_entry = {}
+                if getattr(self, self.ATTR_SKIP_AUTO_ENTRIES, False) and base_entry.get('is_automatic', False):
+                    continue
+
                 if force_details or not base_match_fields or \
                         all(base_entry[field] == self.p[field] for field in match_fields):
                     detail_entry = self._search_path_handling(
@@ -401,7 +405,7 @@ class BaseLogic:
         else:
             self.disable(invert=invert)
 
-    def _base_delete(self) -> dict:
+    def _base_delete(self, fail_on_error: bool = True) -> dict:
         self.r['changed'] = True
         self.r['diff']['after'] = {}
 
@@ -413,7 +417,7 @@ class BaseLogic:
                 response = self._api_post({
                     **self.call_cnf,
                     'command': self.CMDS['del'],
-                })
+                }, fail_on_error=fail_on_error)
 
             if self.p['debug']:
                 self.m.warn(f"{self.r['diff']}")
@@ -532,6 +536,9 @@ class BaseLogic:
             except KeyError:
                 if field in self.p:
                     diff[field] = self.p[field]
+
+                elif field in getattr(self, self.ATTR_OPTIONAL, []):
+                    continue
 
             if isinstance(diff[field], list):
                 try:
@@ -668,7 +675,7 @@ class BaseLogic:
 
             if len(existing) > 0:
                 for uuid, item in existing.items():
-                    if item[existing_field_id] == self.p[field]:
+                    if item[existing_field_id] == self.p[field] or uuid == self.p[field]:
                         self.p[set_field] = uuid
                         entry = item[existing_field_id]
                         found = True
@@ -770,24 +777,27 @@ class BaseLogic:
     def _api_headers(self) -> dict:
         return getattr(self, self.ATTR_HEADERS, {})
 
-    def _api_post(self, cnf: dict) -> (dict, list):
+    def _api_post(self, cnf: dict, fail_on_error: bool = True) -> (dict, list):
         if hasattr(self, 's'):
             return self.s.post(
                 cnf=cnf,
-                headers=self._api_headers()
+                headers=self._api_headers(),
+                fail_on_error=fail_on_error,
             )
 
         return single_post(
             cnf=cnf,
             module=self.m,
-            headers=self._api_headers()
+            headers=self._api_headers(),
+            fail_on_error=fail_on_error,
         )
 
-    def _api_get(self, cnf: dict) -> (dict, list):
+    def _api_get(self, cnf: dict, fail_on_error: bool = True) -> (dict, list):
         if hasattr(self, 's'):
-            return self.s.get(cnf=cnf)
+            return self.s.get(cnf=cnf, fail_on_error=fail_on_error)
 
         return single_get(
             cnf=cnf,
-            module=self.m
+            module=self.m,
+            fail_on_error=fail_on_error,
         )

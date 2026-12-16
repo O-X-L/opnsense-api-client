@@ -15,7 +15,7 @@ def _read_token_secret(file: str) -> tuple:
 
 try:
     FIREWALL = environ['TEST_FIREWALL']
-    PORT = environ.get('TEST_PORT', 443)
+    PORT = environ.get('TEST_PORT', '443')
     CREDENTIAL_FILE = environ['TEST_API_CREDS']
     TOKEN, SECRET = _read_token_secret(CREDENTIAL_FILE)
 

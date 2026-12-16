@@ -32,6 +32,7 @@ def run_module(module_input):
                 'rule',
                 'route',
                 'gateway',
+                'gateway_group',
                 'cron',
                 'unbound',
                 'syslog',
@@ -56,7 +57,12 @@ def run_module(module_input):
                 'wazuh',
                 'nat_source',
                 'nat_one_to_one',
+                'nat_destination',
+                'nat_npt',
                 'nut',
+                'interface_assignment',
+                'radvd',
+                'tunable',
             ],
             description='What part of the running config should be reloaded'
         ),
@@ -96,6 +102,10 @@ def run_module(module_input):
         elif target == 'gateway':
             from plugins.module_utils.main.gateway import \
                 Gw as Target_Obj
+
+        elif target == 'gateway_group':
+            from plugins.module_utils.main.gateway_group import \
+                GatewayGroup as Target_Obj
 
         elif target == 'cron':
             from plugins.module_utils.main.cron import \
@@ -194,9 +204,29 @@ def run_module(module_input):
             from plugins.module_utils.main.nat_one_to_one import \
                 OneToOne as Target_Obj
 
+        elif target == 'nat_npt':
+            from plugins.module_utils.main.nat_npt import \
+                Npt as Target_Obj
+
+        elif target == 'nat_destination':
+            from plugins.module_utils.main.nat_destination import \
+                DNat as Target_Obj
+
         elif target == 'nut':
             from plugins.module_utils.main.nut import \
                 Nut as Target_Obj
+
+        elif target == 'interface_assignment':
+            from plugins.module_utils.main.interface_assignment import \
+                Assignment as Target_Obj
+
+        elif target == 'radvd':
+            from plugins.module_utils.main.radvd import \
+                Radvd as Target_Obj
+
+        elif target == 'tunable':
+            from plugins.module_utils.main.tunable import \
+                Tunable as Target_Obj
 
     except MODULE_EXCEPTIONS:
         module_dependency_error()
