@@ -14,10 +14,9 @@ keywords = [
     "api", "client", "opnsense", "firewall", "network",
     "network-as-code", "nac", "infrastructure-as-code", "iac",
 ]
-license = {file = "LICENSE.txt"}
+license = "GPL-3.0-or-later"
 classifiers = [
     'Programming Language :: Python :: 3',
-    'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
 ]
 dynamic = ["dependencies", "version"]
 
