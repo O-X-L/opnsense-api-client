@@ -16,11 +16,13 @@ try:
     from plugins.module_utils.base.wrapper import \
         module_multi_wrapper
     from plugins.module_utils.base.multi import \
-        build_multi_mod_args
+        build_multi_mod_args, MultiModuleCallbacks
     from plugins.module_utils.defaults.main import \
         OPN_MOD_ARGS, RELOAD_MOD_ARG
     from plugins.module_utils.defaults.rule import \
         RULE_MOD_ARGS, RULE_MATCH_FIELDS_ARG
+    from plugins.module_utils.helper.translate import \
+        get_simple_existing
     from plugins.module_utils.main.rule import Rule
 
 except MODULE_EXCEPTIONS:
@@ -29,6 +31,24 @@ except MODULE_EXCEPTIONS:
 
 # DOCUMENTATION = 'https://ansible-opnsense.oxl.app/modules/rule.html'
 # EXAMPLES = 'https://ansible-opnsense.oxl.app/modules/rule.html'
+
+
+class MultiCallbacks(MultiModuleCallbacks):
+    @staticmethod
+    def get_existing(meta_entry: Rule) -> dict:
+        existing_raw = meta_entry.search(match_fields=meta_entry.p['match_fields'])
+        return {
+            'main': get_simple_existing(
+                entries=existing_raw,
+                simplify_func=meta_entry.simplify_existing,
+            ),
+            'categories': meta_entry.get_category_selection(),
+        }
+
+    @staticmethod
+    def set_existing(entry: Rule, cache: dict):
+        entry.existing_entries = cache['main']
+        entry.existing_categories = cache['categories']
 
 
 def run_module(module_input):
@@ -67,6 +87,7 @@ def run_module(module_input):
         obj=Rule,
         kind='rule',
         entry_args=entry_multi_args,
+        callbacks=MultiCallbacks(),
     )
     return result
 

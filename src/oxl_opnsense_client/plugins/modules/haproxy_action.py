@@ -41,7 +41,7 @@ def run_module(module_input):
             description='Choose how to test the condition'
         ),
         linked_acls=dict(
-            type='list', required=False, default=None,
+            type='list', required=False, default=[],
             description='Select one or more conditions to be used for this rule'
         ),
         operator=dict(
@@ -70,7 +70,7 @@ def run_module(module_input):
             type='str', required=False, default='',
             description='Custom rule (option pass-through)'
         ),
-        fcgi_pass_header=dict(type='str', required=False, default=''),
+        fcgi_pass_header=dict(type='str', required=False, default='', no_log=False),
         fcgi_set_param=dict(type='str', required=False, default=''),
         monitor_fail_uri=dict(type='str', required=False, default=''),
 

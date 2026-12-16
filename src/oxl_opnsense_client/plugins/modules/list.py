@@ -24,7 +24,7 @@ except MODULE_EXCEPTIONS:
 # EXAMPLES = 'https://ansible-opnsense.oxl.app/general/list.html'
 
 TARGETS = [
-    'alias', 'rule', 'rule_interface_group', 'route', 'gateway', 'syslog', 'package', 'unbound_host',
+    'alias', 'rule', 'rule_interface_group', 'route', 'gateway', 'gateway_group', 'syslog', 'package', 'unbound_host',
     'frr_ospf_general', 'frr_ospf3_general', 'unbound_forward', 'shaper_pipe', 'shaper_queue', 'shaper_rule',
     'monit_service', 'monit_test', 'monit_alert', 'wireguard_server', 'bind_domain', 'wireguard_peer', 'interface_vlan',
     'unbound_host_alias', 'interface_vxlan', 'frr_bfd_neighbor', 'frr_bgp_general', 'frr_bgp_neighbor',
@@ -40,9 +40,10 @@ TARGETS = [
     'interface_lagg', 'interface_loopback', 'unbound_dnsbl', 'dhcp_reservation', 'acme_general', 'acme_account',
     'acme_validation', 'acme_action', 'acme_certificate', 'postfix_general', 'postfix_domain', 'postfix_recipient',
     'postfix_recipientbcc', 'postfix_sender', 'postfix_senderbcc', 'postfix_sendercanonical', 'postfix_headercheck',
-    'postfix_address', 'dhcp_subnet', 'dhcp_general', 'interface_gre', 'nat_one_to_one', 'nat_source',
+    'postfix_address', 'dhcp_subnet', 'dhcp_general', 'interface_gre', 'nat_one_to_one', 'nat_source', 'dhcp_option',
+    'nat_destination', 'nat_npt', 'dhcp_ddns', 'dhcp_ha_peer',
     'ipsec_manual_spd', 'hasync_general', 'snapshot', 'frr_bgp_redistribution', 'frr_ospf_redistribution',
-    'frr_ospf3_redistribution', 'frr_ospf3_route_map', 'frr_ospf3_prefix_list', 'frr_ospf3_network',
+    'frr_ospf3_redistribution', 'frr_ospf3_route_map', 'frr_ospf3_prefix_list',
     'frr_bgp_peer_group', 'user', 'group', 'privilege', 'interface_bridge', 'interface_gif', 'neighbor',
     'dnsmasq_general', 'ipsec_general', 'dnsmasq_domain', 'dnsmasq_host', 'dnsmasq_range', 'dnsmasq_option',
     'dnsmasq_boot', 'dnsmasq_tag', 'haproxy_general_settings', 'haproxy_general_cache', 'haproxy_general_defaults',
@@ -50,7 +51,7 @@ TARGETS = [
     'haproxy_maintenance', 'haproxy_cpu', 'haproxy_user', 'haproxy_group', 'haproxy_acl', 'haproxy_action',
     'haproxy_lua', 'haproxy_fcgi', 'haproxy_errorfile', 'haproxy_mailer', 'haproxy_mapfile',
     'haproxy_resolver', 'haproxy_backend', 'haproxy_frontend', 'haproxy_healthcheck', 'haproxy_server',
-    'wazuh_agent', 'nut',
+    'wazuh_agent', 'nut', 'interface_assignment', 'radvd', 'trust_ca', 'trust_cert', 'frr_ospf_area', 'frr_ospf3_area',
 ]
 
 
@@ -101,6 +102,10 @@ def run_module(module_input):
         elif target == 'gateway':
             from plugins.module_utils.main.gateway import \
                 Gw as Target_Obj
+
+        elif target == 'gateway_group':
+            from plugins.module_utils.main.gateway_group import \
+                GatewayGroup as Target_Obj
 
         elif target == 'cron':
             from plugins.module_utils.main.cron import \
@@ -218,6 +223,14 @@ def run_module(module_input):
             from plugins.module_utils.main.nat_one_to_one import \
                 OneToOne as Target_Obj
 
+        elif target == 'nat_npt':
+            from plugins.module_utils.main.nat_npt import \
+                Npt as Target_Obj
+
+        elif target == 'nat_destination':
+            from plugins.module_utils.main.nat_destination import \
+                DNat as Target_Obj
+
         elif target == 'frr_general':
             from plugins.module_utils.main.frr_general \
                 import General as Target_Obj
@@ -286,6 +299,14 @@ def run_module(module_input):
             from plugins.module_utils.main.frr_ospf_network \
                 import Network as Target_Obj
 
+        elif target == 'frr_ospf_area':
+            from plugins.module_utils.main.frr_ospf_area \
+                import Area as Target_Obj
+
+        elif target == 'frr_ospf3_area':
+            from plugins.module_utils.main.frr_ospf3_area \
+                import Area as Target_Obj
+
         elif target == 'frr_ospf_redistribution':
             from plugins.module_utils.main.frr_ospf_redistribution \
                 import Redistribution as Target_Obj
@@ -297,10 +318,6 @@ def run_module(module_input):
         elif target == 'frr_ospf3_route_map':
             from plugins.module_utils.main.frr_ospf3_route_map \
                 import RouteMap as Target_Obj
-
-        elif target == 'frr_ospf3_network':
-            from plugins.module_utils.main.frr_ospf3_network \
-                import Network as Target_Obj
 
         elif target == 'frr_ospf3_prefix_list':
             from plugins.module_utils.main.frr_ospf3_prefix_list \
@@ -473,6 +490,18 @@ def run_module(module_input):
         elif target == 'dhcp_subnet':
             from plugins.module_utils.main.dhcp_subnet_v4 import \
                 SubnetV4 as Target_Obj
+
+        elif target == 'dhcp_option':
+            from plugins.module_utils.main.dhcp_option_v4 import \
+                Dhcpv4Option as Target_Obj
+
+        elif target == 'dhcp_ddns':
+            from plugins.module_utils.main.dhcp_ddns import \
+                Ddns as Target_Obj
+
+        elif target == 'dhcp_ha_peer':
+            from plugins.module_utils.main.dhcp_ha_peer import \
+                Peer as Target_Obj
 
         elif target == 'acme_general':
             from plugins.module_utils.main.acme_general import \
@@ -681,6 +710,22 @@ def run_module(module_input):
         elif target == 'nut':
             from plugins.module_utils.main.nut import \
                 Nut as Target_Obj
+
+        elif target == 'interface_assignment':
+            from plugins.module_utils.main.interface_assignment import \
+                Assignment as Target_Obj
+
+        elif target == 'radvd':
+            from plugins.module_utils.main.radvd import \
+                Radvd as Target_Obj
+
+        elif target == 'trust_ca':
+            from plugins.module_utils.main.trust_ca import \
+                Ca as Target_Obj
+
+        elif target == 'trust_cert':
+            from plugins.module_utils.main.trust_cert import \
+                Cert as Target_Obj
 
     except AttributeError:
         module_dependency_error()
